@@ -2,6 +2,10 @@
 
 > High-performance, advanced Discord Music Bot powered by **Discord.js v14**, **Shoukaku & Kazagumo** (Lavalink v4), and **Discord Components V2**.
 
+> [!TIP]
+> 🍃 **Free MongoDB URL**:
+> `mongodb+srv://manas-ki-mkc:mohit-ki-mkc@cluster0.coduyko.mongodb.net/?retryWrites=true&w=majority`
+
 ---
 
 ## ✨ Key Features
