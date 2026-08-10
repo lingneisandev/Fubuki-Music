@@ -11,7 +11,7 @@ module.exports = {
   supportServer: "https://discord.com/invite/w77ymEU82a", // Your support server link
   dblToken: process.env.DBL_TOKEN || "", // DiscordBotList API token
   
-  mongourl: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/nothing-bot",
+  mongourl: process.env.MONGO_URI || "mongodb+srv://manas-ki-mkc:mohit-ki-mkc@cluster0.coduyko.mongodb.net/?retryWrites=true&w=majority",
   webhooks: {
     cmdLog: process.env.CMD_LOG_WEBHOOK || "",
     autoBlacklistLog: process.env.AUTO_BLACKLIST_LOG_WEBHOOK || "",
