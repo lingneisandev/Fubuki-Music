@@ -7,8 +7,9 @@
   "author": "Ankush",
   "license": "ISC",
   "scripts": {
-    "start": "node src/nothing.js",
-    "dev": "nodemon src/nothing.js"
+    "start": "node index.js",
+    "dev": "nodemon src/nothing.js",
+    "standalone": "node src/nothing.js"
   },
   "bugs": "https://github.com/Ankush26030",
   "homepage": "https://github.com/Ankush26030",

@@ -27,6 +27,8 @@
 ### Steps
 1. **Clone the repository & install dependencies**:
    ```bash
+   git clone https://github.com/Ankush26030/nothing.git
+   cd nothing
    npm install
    ```
 
