@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const FavPlay = require('../../models/playlist');
 const { v2Message } = require('../../utils/v2');
 
@@ -14,6 +15,10 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('like')
+    .setDescription('Save the current playing song to your favorites playlist'),
+
   execute: async (message, args, client) => {
     try {
       const player = client.manager.players.get(message.guild.id);
@@ -78,4 +83,4 @@ function formatDuration(ms) {
   const minutes = Math.floor(ms / 60000);
   const seconds = ((ms % 60000) / 1000).toFixed(0);
   return `${minutes}:${seconds.padStart(2, '0')}`;
-}
+                      }
