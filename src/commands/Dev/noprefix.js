@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, SlashCommandBuilder, ChannelType } = require("discord.js");
 const NoPrefix = require('../../models/noprefix');
 const TeamManagement = require('../../models/team');
 const { v2Message } = require('../../utils/v2');
@@ -29,8 +29,8 @@ async function sendLogMessage(client, action, executorId, targetId, targetUserna
 
 function getUser(message, args) {
   let user, ID;
-  if (message.mentions.members.first()) { user = message.mentions.members.first(); ID = user.id; }
-  else if (args[1] && /^\d{17,19}$/.test(args[1])) { user = message.guild.members.cache.get(args[1]) || null; ID = args[1]; }
+  if (message.mentions?.members?.first()) { user = message.mentions.members.first(); ID = user.id; }
+  else if (args[1] && /^\d{17,19}$/.test(args[1])) { user = message.guild?.members?.cache?.get(args[1]) || null; ID = args[1]; }
   else { user = message.member; ID = user.id; }
   return { user, ID };
 }
@@ -65,6 +65,64 @@ module.exports = {
   player: false,
   inVoiceChannel: false,
   sameVoiceChannel: false,
+  data: new SlashCommandBuilder()
+    .setName('noprefix')
+    .setDescription('Manage users who can use commands without prefix')
+    .addSubcommand((sub) =>
+      sub
+        .setName('add')
+        .setDescription('Add a user to noprefix users for all servers')
+        .addUserOption((opt) =>
+          opt
+            .setName('user')
+            .setDescription('User to grant noprefix access')
+            .setRequired(true)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('remove')
+        .setDescription('Remove a user from noprefix users')
+        .addUserOption((opt) =>
+          opt
+            .setName('user')
+            .setDescription('User to remove from noprefix')
+            .setRequired(true)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('check')
+        .setDescription('Check if a user has noprefix access')
+        .addUserOption((opt) =>
+          opt
+            .setName('user')
+            .setDescription('User to check')
+            .setRequired(true)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('list')
+        .setDescription('Shows all the users in noprefix database')
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('setlog')
+        .setDescription('Set the channel for logging add/remove actions (Owner only)')
+        .addChannelOption((opt) =>
+          opt
+            .setName('channel')
+            .setDescription('Target log channel')
+            .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+            .setRequired(true)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('reset')
+        .setDescription('Removes all users from noprefix database (Owner only)')
+    ),
   
   execute: async (message, args, client, prefix) => {
     const subcommand = args[0];
@@ -125,7 +183,7 @@ module.exports = {
       case 'setlog': {
         if (!OwnerPermission.includes(message.author.id)) return message.channel.send(`You don't have permission to set the log channel.`);
         if (!args[1]) return message.channel.send("Please provide a valid channel ID.");
-        const channelId = args[1];
+        const channelId = args[1].replace(/[<#>]/g, '');
         if (!/^\d{17,19}$/.test(channelId)) return message.channel.send("Please provide a valid channel ID.");
         try {
           const channel = await client.channels.fetch(channelId);
