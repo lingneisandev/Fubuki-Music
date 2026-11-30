@@ -2,6 +2,10 @@ const { SlashCommandBuilder, ChannelType, PermissionsBitField } = require('disco
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  // === PENGATURAN HAK AKSES (Ubah true / false sesuai kebutuhan) ===
+  ownerOnly: false, // true = Hanya Owner Bot (config.ownerID) yang bisa pakai
+  adminOnly: true,  // true = Hanya Administrator server (dan Owner Bot) yang bisa pakai
+
   data: new SlashCommandBuilder()
     .setName('message')
     .setDescription('Send a message to a specific channel')
@@ -20,6 +24,37 @@ module.exports = {
     ),
 
   run: async (client, interaction) => {
+    const isOwner = Array.isArray(client.config.ownerID)
+      ? client.config.ownerID.includes(interaction.user.id)
+      : client.config.ownerID === interaction.user.id;
+
+    // 1. Cek Owner Bot Only
+    if (module.exports.ownerOnly && !isOwner) {
+      return interaction.reply(
+        v2Message({
+          color: '#ff0000',
+          title: 'Access Denied',
+          description: 'This command can only be used by the **Bot Owner**.',
+          ephemeral: true,
+        })
+      );
+    }
+
+    // 2. Cek Admin Only (Owner Bot tetap otomatis lolos)
+    if (module.exports.adminOnly && !isOwner) {
+      const isAdmin = interaction.member?.permissions?.has(PermissionsBitField.Flags.Administrator);
+      if (!isAdmin) {
+        return interaction.reply(
+          v2Message({
+            color: '#ff0000',
+            title: 'Insufficient Permissions',
+            description: 'You need **Administrator** permission to use this command.',
+            ephemeral: true,
+          })
+        );
+      }
+    }
+
     const text = interaction.options.getString('response');
     const targetChannel = interaction.options.getChannel('channel') || interaction.channel;
 
@@ -36,13 +71,13 @@ module.exports = {
       );
     }
 
-    // 1. Kirim teks polos murni ke channel tujuan (sama seperti Sapphire)
+    // Kirim teks polos ke channel tujuan
     await targetChannel.send({
       content: text,
       allowedMentions: { parse: [] },
     });
 
-    // 2. Kirim kartu konfirmasi "Message sent" (ephemeral agar rapi, atau hapus ephemeral: true jika ingin terlihat semua orang)
+    // Kirim kartu konfirmasi
     await interaction.reply(
       v2Message({
         color: '#2ecc71',
