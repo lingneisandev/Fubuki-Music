@@ -1,4 +1,4 @@
-const { ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require('discord.js');
+const { ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, SlashCommandBuilder } = require('discord.js');
 const FavPlay = require('../../models/playlist');
 const { v2Message } = require('../../utils/v2');
 
@@ -16,6 +16,17 @@ module.exports = {
   player: false,
   inVoiceChannel: false,
   sameVoiceChannel: false,
+  data: new SlashCommandBuilder()
+    .setName('showliked')
+    .setDescription('Show all songs in your favorites playlist')
+    .addIntegerOption((opt) =>
+      opt
+        .setName('page')
+        .setDescription('Page number to view')
+        .setMinValue(1)
+        .setRequired(false)
+    ),
+
   execute: async (message, args, client) => {
     try {
       const Name = "Fav";
