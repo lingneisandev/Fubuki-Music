@@ -1,4 +1,4 @@
-const { ActionRowBuilder, StringSelectMenuBuilder, ComponentType } = require('discord.js');
+const { ActionRowBuilder, StringSelectMenuBuilder, ComponentType, SlashCommandBuilder } = require('discord.js');
 const FavPlay = require('../../models/playlist');
 const { v2Message } = require('../../utils/v2');
 
@@ -15,6 +15,10 @@ module.exports = {
   player: false,
   inVoiceChannel: false,
   sameVoiceChannel: false,
+  data: new SlashCommandBuilder()
+    .setName('clearlikes')
+    .setDescription('Clear all songs from your favorites playlist'),
+
   execute: async (message, args, client) => {
     try {
       const Name = "Fav";
