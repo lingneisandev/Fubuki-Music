@@ -1,32 +1,30 @@
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
-    name: 'uptime',
-    description: 'Shows how long the bot has been running',
-    userPrams: [],
-    botPrams: ['EMBED_LINKS'],
+  data: new SlashCommandBuilder()
+    .setName('social')
+    .setDescription('View our official social media channels'),
 
-    run: async (client, interaction) => {
-        await interaction.deferReply({ ephemeral: false });
+  run: async (client, interaction) => {
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setStyle(ButtonStyle.Link)
+        .setLabel('Subscribe Channel YT')
+        .setURL('https://www.youtube.com/@LingNeisan'),
+      new ButtonBuilder()
+        .setStyle(ButtonStyle.Link)
+        .setLabel('Follow TikTok')
+        .setURL('https://www.tiktok.com/@lingneisan')
+    );
 
-        const days = Math.floor(client.uptime / 86400000);
-        const hours = Math.floor(client.uptime / 3600000) % 24;
-        const minutes = Math.floor(client.uptime / 60000) % 60;
-        const seconds = Math.floor(client.uptime / 1000) % 60;
-
-        const uptimeString = [
-            days && `${days} days`,
-            hours && `${hours} hours`,
-            minutes && `${minutes} minutes`,
-            seconds && `${seconds} seconds`
-        ].filter(Boolean).join(', ');
-
-        await interaction.editReply(
-            v2Message({
-                color: client.ankushcolor,
-                title: 'Bot Uptime',
-                description: `\`\`\`ini\n[ Uptime ] :: ${uptimeString}\`\`\``,
-            })
-        );
-    },
+    await interaction.reply(
+      v2Message({
+        color: client.ankushcolor,
+        title: '🌐 Social Media',
+        description: 'Follow and subscribe to our official channels for updates and content!',
+        actionRows: [row],
+      })
+    );
+  },
 };
