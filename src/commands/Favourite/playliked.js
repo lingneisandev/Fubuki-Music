@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const Playlist = require('../../models/playlist');
 const { v2Message } = require('../../utils/v2');
 
@@ -14,6 +15,10 @@ module.exports = {
   player: false,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('playliked')
+    .setDescription('Play songs from your favorites playlist'),
+
   execute: async (message, args, client) => {
     try {
       const Name = "Fav";
