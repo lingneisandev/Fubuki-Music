@@ -1,6 +1,6 @@
-const { Client, GatewayIntentBits, Partials, Collection } = require("discord.js");
+const { Client, GatewayIntentBits, Partials, Collection, SlashCommandBuilder } = require("discord.js");
 const { Kazagumo, Plugins } = require("kazagumo");
-const { readdirSync } = require("fs");
+const { readdirSync, existsSync } = require("fs");
 const shoukakuOptions = require("../utils/options");
 const { Connectors } = require("shoukaku");
 const Deezer = require("kazagumo-deezer");
@@ -134,35 +134,67 @@ class MusicBot extends Client {
    * Import all commands
    */
   _loadCommands() {
+    this._hybridSlashData = [];
     readdirSync("./src/commands").forEach(dir => {
       const commandFiles = readdirSync(`./src/commands/${dir}/`).filter(f => f.endsWith('.js'));
       for (const file of commandFiles) {
         const command = require(`../commands/${dir}/${file}`);
         this.logger.log(`[ • ] Message Command Loaded: ${command.category} - ${command.name}`, "cmd");
         this.commands.set(command.name, command);
+
+        // Mendukung SlashCommandBuilder (command.data) maupun properti command biasa (command.slash)
+        if (command.data) {
+          const json = typeof command.data.toJSON === 'function' ? command.data.toJSON() : command.data;
+          this.slashCommands.set(json.name, command);
+          this._hybridSlashData.push(json);
+          this.logger.log(`[ / ] Hybrid Builder Command Loaded: ${json.name}`, "cmd");
+        } else if (command.slash) {
+          const json = new SlashCommandBuilder()
+            .setName(command.name)
+            .setDescription(command.description || `Run ${command.name} command`)
+            .toJSON();
+          if (Array.isArray(command.options)) json.options = command.options;
+          this.slashCommands.set(command.name, command);
+          this._hybridSlashData.push(json);
+          this.logger.log(`[ / ] Hybrid Command Loaded: ${command.name}`, "cmd");
+        }
       }
     });
   };
   /**
-   * SlashCommands 
+   * SlashCommands (Folder slashCommands lama + Hybrid dari folder commands)
    */
   _loadSlashCommands() {
-    const data = [];
-    readdirSync("./src/slashCommands").forEach((dir) => {
-      const slashCommandFile = readdirSync(`./src/slashCommands/${dir}/`).filter((files) => files.endsWith(".js"));
+    const data = [...(this._hybridSlashData || [])];
+    if (existsSync("./src/slashCommands")) {
+      readdirSync("./src/slashCommands").forEach((dir) => {
+        const slashCommandFile = readdirSync(`./src/slashCommands/${dir}/`).filter((files) => files.endsWith(".js"));
 
-      for (const file of slashCommandFile) {
-        const slashCommand = require(`../slashCommands/${dir}/${file}`);
+        for (const file of slashCommandFile) {
+          const slashCommand = require(`../slashCommands/${dir}/${file}`);
 
-        if (!slashCommand.name) return console.error(`slashCommandNameError: ${slashCommand.split(".")[0]} application command name is required.`);
+          if (slashCommand.data) {
+            const json = typeof slashCommand.data.toJSON === 'function' ? slashCommand.data.toJSON() : slashCommand.data;
+            if (!this.slashCommands.has(json.name)) {
+              this.slashCommands.set(json.name, slashCommand);
+              this.logger.log(`[ / ] Slash Builder Loaded: ${json.name}`, "cmd");
+              data.push(json);
+            }
+            continue;
+          }
 
-        if (!slashCommand.description) return console.error(`slashCommandDescriptionError: ${slashCommand.split(".")[0]} application command description is required.`);
+          if (!slashCommand.name) return console.error(`slashCommandNameError: ${file.split(".")[0]} application command name is required.`);
 
-        this.slashCommands.set(slashCommand.name, slashCommand);
-        this.logger.log(`[ / ] Slash Command Loaded: ${slashCommand.name}`, "cmd");
-        data.push(slashCommand);
-      }
-    });
+          if (!slashCommand.description) return console.error(`slashCommandDescriptionError: ${file.split(".")[0]} application command description is required.`);
+
+          if (!this.slashCommands.has(slashCommand.name)) {
+            this.slashCommands.set(slashCommand.name, slashCommand);
+            this.logger.log(`[ / ] Slash Command Loaded: ${slashCommand.name}`, "cmd");
+            data.push(slashCommand);
+          }
+        }
+      });
+    }
     this.on("ready", async () => {
       await this.application.commands.set(data).then(() => this.logger.log(`Successfully Loaded All Slash Commands`, "cmd")).catch((e) => console.log(e));
     });
@@ -173,3 +205,4 @@ class MusicBot extends Client {
 };
 
 module.exports = MusicBot;
+			
