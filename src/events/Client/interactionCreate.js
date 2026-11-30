@@ -15,12 +15,56 @@ module.exports = {
       if (!command) return;
 
       try {
-        await command.run(client, interaction, prefix);
+        if (typeof command.execute === 'function') {
+          const args = [];
+          if (interaction.options?.data) {
+            for (const opt of interaction.options.data) {
+              if (opt.options) {
+                args.push(opt.name);
+                for (const sub of opt.options) {
+                  if (sub.value !== undefined) args.push(...String(sub.value).trim().split(/ +/));
+                }
+              } else if (opt.value !== undefined) {
+                args.push(...String(opt.value).trim().split(/ +/));
+              }
+            }
+          }
+
+          const hybridMessage = Object.create(interaction);
+          hybridMessage.author = interaction.user;
+          hybridMessage.content = `/${interaction.commandName} ${args.join(' ')}`.trim();
+          hybridMessage.reply = async (payload) => {
+            if (interaction.replied || interaction.deferred) return interaction.followUp(payload);
+            return interaction.reply({ ...payload, withResponse: true }).then(res => res?.resource?.message || res);
+          };
+          const origChannel = interaction.channel;
+          hybridMessage.channel = new Proxy(origChannel, {
+            get(target, prop) {
+              if (prop === 'send') {
+                return async (payload) => {
+                  if (!interaction.replied && !interaction.deferred) {
+                    return interaction.reply({ ...payload, withResponse: true }).then(res => res?.resource?.message || res);
+                  }
+                  return target.send(payload);
+                };
+              }
+              const val = target[prop];
+              return typeof val === 'function' ? val.bind(target) : val;
+            }
+          });
+
+          await command.execute(hybridMessage, args, client, prefix);
+        } else {
+          await command.run(client, interaction, prefix);
+        }
       } catch (error) {
         console.error(error);
-        await interaction.reply(
-          v2Message({ color: client.ankushcolor, description: 'An unexpected error occurred.', ephemeral: true }),
-        ).catch(() => { });
+        const errPayload = v2Message({ color: client.ankushcolor, description: 'An unexpected error occurred.', ephemeral: true });
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errPayload).catch(() => { });
+        } else {
+          await interaction.reply(errPayload).catch(() => { });
+        }
       }
     }
 
@@ -247,4 +291,5 @@ function formatDuration(duration) {
   const minutes = Math.floor(duration / 60000);
   const seconds = ((duration % 60000) / 1000).toFixed(0);
   return `${minutes}:${seconds.padStart(2, '0')}`;
-}
+      }
+          
