@@ -1,22 +1,35 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
-  name: 'ping',
-  description: 'return websocket ping',
+  name: 'message',
+  aliases: ['msg'],
+  category: 'Information',
+  description: 'Repeat your message',
+  args: true,
+  usage: '<text>',
   userPrams: [],
-  botPrams: ['EMBED_LINKS'],
+  botPrams: ['EmbedLinks'],
+  data: new SlashCommandBuilder()
+    .setName('message')
+    .setDescription('Repeat your message')
+    .addStringOption((option) =>
+      option
+        .setName('response')
+        .setDescription('The text you want the bot to repeat')
+        .setRequired(true)
+    ),
 
-  run: async (client, interaction) => {
-    await interaction.deferReply({ ephemeral: false });
-    
-    const ping = Date.now() - interaction.createdAt;
-    const api_ping = client.ws.ping;
+  execute: async (message, args, client) => {
+    const text = args.join(' ');
+    if (!text) return;
 
-    await interaction.editReply(
-      v2Message({
+    await message.channel.send({
+      ...v2Message({
         color: client.ankushcolor,
-        description: `\`\`\`ini\n[ Bot Latency ] :: ${ping}ms \n[ API Latency ] :: ${api_ping}ms \`\`\``,
-      })
-    );
+        description: text,
+      }),
+      allowedMentions: { parse: [] },
+    });
   },
 };
