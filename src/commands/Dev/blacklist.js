@@ -1,4 +1,4 @@
-const { ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
+const { ActionRowBuilder, StringSelectMenuBuilder, SlashCommandBuilder } = require("discord.js");
 const BlacklistModel = require('../../models/blacklist');
 const { v2Message } = require('../../utils/v2');
 
@@ -7,7 +7,7 @@ const RESET_AUTHORIZED_USERS = ["239496212699545601"];
 
 async function resolveUser(message, arg, client) {
     if (!arg) return null;
-    const mentionedUser = message.mentions.members?.first();
+    const mentionedUser = message.mentions?.members?.first();
     if (mentionedUser) return mentionedUser;
     if (message.guild) {
         try {
@@ -41,6 +41,41 @@ module.exports = {
     botPerms: ['EmbedLinks'],
     owner: false,
     guildOnly: false,
+    data: new SlashCommandBuilder()
+        .setName('blacklist')
+        .setDescription('Manage blacklisted users')
+        .addSubcommand((sub) =>
+            sub
+                .setName('add')
+                .setDescription('Add a user to blacklist')
+                .addUserOption((opt) =>
+                    opt
+                        .setName('user')
+                        .setDescription('User to blacklist')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand((sub) =>
+            sub
+                .setName('remove')
+                .setDescription('Remove a user from blacklist')
+                .addUserOption((opt) =>
+                    opt
+                        .setName('user')
+                        .setDescription('User to remove from blacklist')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand((sub) =>
+            sub
+                .setName('show')
+                .setDescription('Display all blacklisted users')
+        )
+        .addSubcommand((sub) =>
+            sub
+                .setName('reset')
+                .setDescription('Clear the entire blacklist')
+        ),
 
     execute: async (message, args, client) => {
         if (!AUTHORIZED_USERS.includes(message.author.id)) {
@@ -137,4 +172,4 @@ module.exports = {
             return message.reply('An error occurred while processing the command.');
         }
     }
-};
+};                                                                                                            
