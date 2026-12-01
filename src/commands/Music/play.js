@@ -1,4 +1,4 @@
-const { PermissionsBitField } = require('discord.js');
+const { PermissionsBitField, SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +14,16 @@ module.exports = {
   owner: false,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('play')
+    .setDescription('Plays songs from different platforms.')
+    .addStringOption(option =>
+      option
+        .setName('query')
+        .setDescription('Song name or link to play')
+        .setRequired(true)
+    ),
+
   execute: async (message, args, client, prefix) => {
     try {
       if (!message.guild.members.me.permissions.has(PermissionsBitField.resolve(["Speak", "Connect"]))) {
@@ -41,7 +51,10 @@ module.exports = {
         }));
       }
       
-      const query = args.join(' ');
+      const query = (message.isSlash && message.options)
+        ? message.options.getString('query')
+        : args.join(' ');
+
       if (!query) {
         return message.reply(v2Message({
           color: client.ankushcolor || '#FF0000',
@@ -54,6 +67,10 @@ module.exports = {
           color: client.ankushcolor || '#FF0000',
           description: "Music manager is not properly initialized. Please contact the bot developer.",
         }));
+      }
+
+      if (message.isSlash && !message.deferred && !message.replied && message.deferReply) {
+        await message.deferReply().catch(() => {});
       }
       
       let player;
@@ -161,4 +178,4 @@ module.exports = {
       }));
     }
   },
-};
+};        
