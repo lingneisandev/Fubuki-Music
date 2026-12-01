@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require("../../utils/v2");
 
 module.exports = {
@@ -14,6 +15,18 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('volume')
+    .setDescription('Adjusts the volume of the player.')
+    .addIntegerOption(option =>
+      option
+        .setName('level')
+        .setDescription('Volume level (1-100). Leave empty to check current volume')
+        .setRequired(false)
+        .setMinValue(1)
+        .setMaxValue(100)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +38,11 @@ module.exports = {
       }));
     }
 
-    if (!args[0]) {
+    const rawVolume = (message.isSlash && message.options)
+      ? message.options.getInteger('level')
+      : (args[0] !== undefined ? Number(args[0]) : null);
+
+    if (rawVolume === null || rawVolume === undefined) {
       return message.reply(v2Message({
         color: client.ankushcolor,
         description: `The current volume is **${player.volume}%**.`,
@@ -33,9 +50,7 @@ module.exports = {
       }));
     }
 
-    const volume = Number(args[0]);
-
-    if (isNaN(volume) || volume < 1 || volume > 100) {
+    if (isNaN(rawVolume) || rawVolume < 1 || rawVolume > 100) {
       return message.reply(v2Message({
         color: client.ankushcolor,
         description: 'Please provide a number between 1 and 100.',
@@ -43,11 +58,11 @@ module.exports = {
       }));
     }
 
-    await player.setVolume(volume);
+    await player.setVolume(rawVolume);
 
     return message.reply(v2Message({
       color: client.ankushcolor,
-      description: `Volume set to **${volume}%**.`,
+      description: `Volume set to **${rawVolume}%**.`,
       thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
     }));
   },
