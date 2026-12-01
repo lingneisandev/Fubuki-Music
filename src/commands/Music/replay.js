@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +15,10 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('replay')
+    .setDescription('Replays the current song from the beginning.'),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -38,7 +43,7 @@ module.exports = {
       }));
     }
 
-    player.shoukaku.seekTo(0);
+    await player.shoukaku.seekTo(0);
 
     return message.reply(v2Message({
       color: client.ankushcolor,
