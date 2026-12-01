@@ -1,4 +1,4 @@
-const { ButtonBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ButtonBuilder, ActionRowBuilder, ButtonStyle, SlashCommandBuilder } = require("discord.js");
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -12,6 +12,10 @@ module.exports = {
   userPerms: [],
   botPerms: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('vote')
+    .setDescription('Get voting links to support the bot'),
+
   execute: async (message, args, client, prefix) => {
     try {
       const voteLinks = {
