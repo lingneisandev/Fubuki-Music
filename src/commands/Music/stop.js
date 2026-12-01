@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require("../../utils/v2");
 
 module.exports = {
@@ -13,6 +14,10 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('stop')
+    .setDescription('Stops the player and clears the queue.'),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +30,7 @@ module.exports = {
     }
 
     // Cleanup autoplay data
-    if (player.data.get("autoplay")) {
+    if (player.data?.get("autoplay")) {
       player.data.delete("autoplay");
       player.data.delete("autoplaySystem");
       player.data.delete("playHistory");
