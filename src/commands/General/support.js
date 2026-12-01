@@ -1,4 +1,4 @@
-const { ButtonBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ButtonBuilder, ActionRowBuilder, ButtonStyle, SlashCommandBuilder } = require("discord.js");
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -12,6 +12,10 @@ module.exports = {
   userPerms: [],
   botPerms: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('support')
+    .setDescription('Get support server invitation and helpful resources'),
+
   execute: async (message, args, client, prefix) => {
     try {
       const supportServerLink = client.config?.supportServer || 'https://discord.com/invite/w77ymEU82a';
