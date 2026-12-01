@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../../schema/User');
 const moment = require(`moment`);
 require(`moment-duration-format`);
@@ -16,27 +17,50 @@ module.exports = {
   userPrams: [],
   botPrams: [],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('profile')
+    .setDescription('View your profile or someone else\'s profile')
+    .addUserOption(option =>
+      option
+        .setName('user')
+        .setDescription('The user whose profile you want to view')
+        .setRequired(false)
+    ),
+
   execute: async (message, args, client, prefix) => {
-    message.channel.sendTyping();
+    if (message.channel?.sendTyping) {
+      message.channel.sendTyping().catch(() => {});
+    }
     
     let targetUser;
     
-    if (args[0]) {
-      if (message.mentions.members.size > 0) {
+    if (message.isSlash && message.options) {
+      const slashUser = message.options.getUser('user');
+      if (slashUser) {
+        targetUser = await message.guild.members.fetch(slashUser.id).catch(() => null);
+        if (!targetUser) {
+          return message.reply(v2Message({
+            color: 'Red',
+            description: '❌ | Could not find that user in this server!',
+          }));
+        }
+      }
+    } else if (args[0]) {
+      if (message.mentions?.members?.size > 0) {
         targetUser = message.mentions.members.first();
       } 
       else if (/^\d{17,19}$/.test(args[0])) {
         try {
           targetUser = await message.guild.members.fetch(args[0]);
         } catch (error) {
-          return message.channel.send(v2Message({
+          return message.reply(v2Message({
             color: 'Red',
             description: '❌ | Could not find a user with that ID!',
           }));
         }
       } 
-      else if (args[0] && !message.mentions.members.size && !/^\d{17,19}$/.test(args[0])) {
-        return message.channel.send(v2Message({
+      else if (args[0] && !message.mentions?.members?.size && !/^\d{17,19}$/.test(args[0])) {
+        return message.reply(v2Message({
           color: 'Red',
           description: '❌ | Please provide a valid user mention or ID!',
         }));
@@ -86,7 +110,7 @@ module.exports = {
       await u.save().catch(e => console.log(e));
     }
     
-    message.channel.send(v2Message({
+    return message.reply(v2Message({
       color: client.ankushcolor,
       title: `${targetUser.user.username}`,
       fields: [
@@ -95,4 +119,4 @@ module.exports = {
       thumbnailUrl: targetUser.displayAvatarURL({ dynamic: true }),
     }));
   }
-}
+};        
