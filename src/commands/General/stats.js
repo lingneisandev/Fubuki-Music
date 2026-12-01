@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const os = require('os');
 const process = require('process');
 const { hasVotePermission } = require('../../utils/voteCheck');
@@ -14,6 +15,10 @@ module.exports = {
   userPerms: [],
   botPerms: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('stats')
+    .setDescription('Displays comprehensive bot statistics, system resources, and version information.'),
+
   execute: async (message, args, client, prefix) => {
     try {
       const hasVoted = await hasVotePermission(message.author.id, client);
