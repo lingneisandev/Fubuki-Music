@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message, COLORS } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +15,10 @@ module.exports = {
     player: false,
     inVoiceChannel: true,
     sameVoiceChannel: true,
+    data: new SlashCommandBuilder()
+        .setName('disconnect')
+        .setDescription('Disconnects the bot from voice channel'),
+
     execute: async (message, args, client, prefix) => {
         try {
             const player = client.manager.players.get(message.guild.id);
@@ -26,7 +31,7 @@ module.exports = {
                 }));
             }
             
-            const channelName = message.member.voice.channel.name;
+            const channelName = message.member.voice.channel?.name || 'voice channel';
             
             player.queue.clear();
             await player.destroy().catch(() => null);
