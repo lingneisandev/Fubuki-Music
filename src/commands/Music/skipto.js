@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require("../../utils/v2");
 
 module.exports = {
@@ -14,6 +15,17 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('skipto')
+    .setDescription('Skip to a specific song in the queue.')
+    .addIntegerOption(option =>
+      option
+        .setName('position')
+        .setDescription('Queue position number to skip to')
+        .setRequired(true)
+        .setMinValue(1)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +37,9 @@ module.exports = {
       }));
     }
 
-    const position = Number(args[0]);
+    const position = (message.isSlash && message.options)
+      ? message.options.getInteger('position')
+      : Number(args[0]);
 
     if (!position || position < 1 || position > player.queue.length) {
       return message.reply(v2Message({
