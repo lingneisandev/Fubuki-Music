@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { convertTime } = require("../../utils/convert");
 const ms = require('ms');
 const { v2Message } = require('../../utils/v2');
@@ -16,10 +17,20 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('rewind')
+    .setDescription('Rewind the player to the provided timestamp.')
+    .addStringOption(option =>
+      option
+        .setName('time')
+        .setDescription('Amount of time to rewind (e.g., 10s, 1m). Defaults to 10s')
+        .setRequired(false)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
-    if (!player.queue.current) {
+    if (!player || !player.queue.current) {
       return message.reply(v2Message({
         color: client.ankushcolor,
         description: 'No song/s currently playing within this guild.',
@@ -39,11 +50,14 @@ module.exports = {
     const song = player.queue.current;
     let position = 10000;
 
-    if (args.length > 0) {
-      const timeArg = args.join(" ");
+    const timeArg = (message.isSlash && message.options)
+      ? message.options.getString('time')
+      : (args.length > 0 ? args.join(" ") : null);
+
+    if (timeArg) {
       try {
         const parsedTime = ms(timeArg);
-        if (parsedTime) {
+        if (parsedTime && !isNaN(parsedTime) && parsedTime > 0) {
           position = parsedTime;
         } else {
           return message.reply(v2Message({
@@ -75,7 +89,7 @@ module.exports = {
       }));
     }
 
-    player.shoukaku.seekTo(seekPosition);
+    await player.shoukaku.seekTo(seekPosition);
 
     return message.reply(v2Message({
       color: '#00ff00',
