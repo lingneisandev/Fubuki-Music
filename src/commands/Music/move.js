@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +15,17 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('move')
+    .setDescription('Move a track to a new position in the queue.')
+    .addIntegerOption(option =>
+      option
+        .setName('position')
+        .setDescription('The position number of the track in the queue')
+        .setRequired(true)
+        .setMinValue(1)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +37,10 @@ module.exports = {
       }));
     }
 
-    const position = Number(args[0]);
+    const position = (message.isSlash && message.options)
+      ? message.options.getInteger('position')
+      : Number(args[0]);
+
     if (!position || position > player.queue.length || position <= 0) {
       return message.reply(v2Message({
         color: client.ankushcolor,
