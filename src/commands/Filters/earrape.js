@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -13,6 +14,10 @@ module.exports = {
     player: true,
     inVoiceChannel: true,
     sameVoiceChannel: true,
+    data: new SlashCommandBuilder()
+        .setName('earrape')
+        .setDescription('Toggle earrape filter for the current song'),
+
     execute: async (message, args, client, prefix) => {
         const player = client.manager.players.get(message.guild.id);
         
