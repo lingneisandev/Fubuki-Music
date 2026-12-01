@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message, COLORS } = require("../../utils/v2");
 
 module.exports = {
@@ -14,10 +15,14 @@ module.exports = {
     player: true,
     inVoiceChannel: true,
     sameVoiceChannel: true,
+    data: new SlashCommandBuilder()
+        .setName('clearqueue')
+        .setDescription('Clear Music Queue'),
+
     execute: async (message, args, client, prefix) => {
         const player = client.manager.players.get(message.guild.id);
         
-        if (!player.queue) {
+        if (!player || !player.queue) {
             return message.reply(v2Message({
                 color: client.ankushcolor,
                 description: `No song/s currently playing within this guild.`,
