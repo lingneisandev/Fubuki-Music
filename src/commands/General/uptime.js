@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -10,6 +11,10 @@ module.exports = {
   userPrams: [],
   botPrams: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('uptime')
+    .setDescription('Displays the bot\'s uptime.'),
+
   execute: async (message, args, client, prefix) => {
     const uptime = client.uptime;
     const days = Math.floor(uptime / (1000 * 60 * 60 * 24));
@@ -18,7 +23,7 @@ module.exports = {
     const seconds = Math.floor((uptime % (1000 * 60)) / 1000);
     const uptimeString = `${days}d ${hours}h ${minutes}m ${seconds}s`;
 
-    message.reply(v2Message({
+    return message.reply(v2Message({
       color: '#00ff00',
       title: 'Bot Uptime',
       description: `The bot has been running for **${uptimeString}**.`,
