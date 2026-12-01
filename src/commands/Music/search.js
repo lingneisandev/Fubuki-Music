@@ -1,4 +1,4 @@
-const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+const { ActionRowBuilder, StringSelectMenuBuilder, SlashCommandBuilder } = require('discord.js');
 const { convertTime } = require('../../utils/convert.js');
 const { v2Message } = require('../../utils/v2');
 
@@ -17,9 +17,24 @@ module.exports = {
   player: false,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('search')
+    .setDescription('Search a song based on your interest!')
+    .addStringOption(option =>
+      option
+        .setName('query')
+        .setDescription('Song name, song link, or artist name')
+        .setRequired(true)
+    ),
+
   execute: async (message, args, client, prefix) => {
-    await message.channel.sendTyping();
-    const query = args.join(' ');
+    if (!message.isSlash && message.channel?.sendTyping) {
+      await message.channel.sendTyping().catch(() => {});
+    }
+
+    const query = (message.isSlash && message.options)
+      ? message.options.getString('query')
+      : args.join(' ');
     
     if (!query || query.trim() === '') {
       return message.reply(v2Message({
@@ -28,11 +43,15 @@ module.exports = {
         thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
       }));
     }
+
+    if (message.isSlash && !message.deferred && !message.replied && message.deferReply) {
+      await message.deferReply().catch(() => {});
+    }
     
     const { channel } = message.member.voice;
     const player = await client.manager.createPlayer({
       guildId: message.guild.id,
-      voiceId: message.member.voice.channel.id,
+      voiceId: channel.id,
       textId: message.channel.id,
       deaf: true,
       loadBalancer: true,
@@ -60,9 +79,13 @@ module.exports = {
       const tracksToUse = resultCompoment.tracks.length > 0 ? resultCompoment.tracks : result.tracks;
       
       const results = tracksToUse.map((track, index) => {
-        const truncatedTitle = track.title.length > 100 ? track.title.slice(0, 100) + "..." : track.title;
+        const prefixLabel = `${index + 1}. `;
+        const maxTitleLength = 100 - prefixLabel.length - 3;
+        const truncatedTitle = track.title.length > maxTitleLength
+          ? track.title.slice(0, maxTitleLength) + "..."
+          : track.title;
         return {
-          label: `${index + 1}. ${truncatedTitle}`,
+          label: `${prefixLabel}${truncatedTitle}`,
           value: track.uri || track.url,
         };
       });
@@ -86,7 +109,7 @@ module.exports = {
 
       const selectRow = new ActionRowBuilder().addComponents(select);
       
-      const msg = await message.channel.send(v2Message({
+      const msg = await message.reply(v2Message({
         color: client.ankushcolor,
         description: `| Select Tracks You Want To Add To The Queue.`,
         thumbnailUrl: client.user.displayAvatarURL({ dynamic: true }),
@@ -94,7 +117,7 @@ module.exports = {
       }));
       
       const filter = (i) => i.user.id === message.author.id;
-      const collector = message.channel.createMessageComponentCollector({
+      const collector = msg.createMessageComponentCollector({
         filter,
         time: 15000,
       });
@@ -144,10 +167,10 @@ module.exports = {
           });
           
           player.queue.add(track);
-          if (!player.playing && !player.paused && !player.queue.size)
-            player.play();
+          if (!player.playing && !player.paused)
+            await player.play();
             
-          i.update(v2Message({
+          await i.update(v2Message({
             color: client.ankushcolor,
             description: `<:x_tick:1250674883080224768> [**${track.title}**](https://discord.gg/w77ymEU82a) requested by ${track.requester}\n\n| Song Added to Queue #${queueNumber + 1}`,
             thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
@@ -155,14 +178,14 @@ module.exports = {
         }
       });
       
-      collector.on("end", async (i) => {
-        if (i.size === 0) {
+      collector.on("end", async (collected) => {
+        if (collected.size === 0) {
           msg.edit(v2Message({
             color: client.ankushcolor,
             description: `| Selection was timed out.`,
             thumbnailUrl: client.user.displayAvatarURL({ dynamic: true }),
             actionRows: [new ActionRowBuilder().addComponents(replacingoptionifnotfound)],
-          }));
+          })).catch(() => null);
         }
       });
     } catch (error) {
@@ -173,4 +196,4 @@ module.exports = {
       }));
     }
   }
-}
+};        
