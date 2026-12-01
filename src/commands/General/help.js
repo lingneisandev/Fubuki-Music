@@ -1,4 +1,4 @@
-const { ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, SlashCommandBuilder } = require('discord.js');
 const { v2Message, COMPONENTS_V2_FLAG, container, text, section, separator } = require('../../utils/v2');
 
 module.exports = {
@@ -10,6 +10,10 @@ module.exports = {
   args: false,
   botPrams: [],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('help')
+    .setDescription('Help with all commands, or one specific command.'),
+
   execute: async (message, args, client, prefix) => {
     if (!args[0]) {
       const ankush = await client.users.fetch("829008198232178699");
@@ -103,7 +107,7 @@ module.exports = {
       });
 
       collector.on('end', async () => {
-        msg.edit({ ...homePayload, components: [], allowedMentions: { parse: [] } });
+        msg.edit({ ...homePayload, components: [], allowedMentions: { parse: [] } }).catch(() => {});
       });
     }
   }
