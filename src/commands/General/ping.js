@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require("../../utils/v2");
 
 module.exports = {
@@ -11,6 +12,10 @@ module.exports = {
   userPrams: [],
   botPrams: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('ping')
+    .setDescription('Displays the bot latency and API response time'),
+
   execute: async (message, args, client, prefix) => {
     const apiPing = client.ws.ping;
     
@@ -27,4 +32,4 @@ module.exports = {
       footer: `Requested by ${message.author.tag}`,
     }));
   }
-}
+};
