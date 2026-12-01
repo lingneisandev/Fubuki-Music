@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +15,10 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('removedupes')
+    .setDescription('Remove duplicate songs from the queue.'),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +30,7 @@ module.exports = {
       }));
     }
 
-    const tracks = player.queue;
+    const tracks = [...player.queue];
     const uniqueTracks = [];
 
     for (const track of tracks) {
@@ -36,9 +41,11 @@ module.exports = {
 
     const removedCount = tracks.length - uniqueTracks.length;
 
-    player.queue.clear();
-    for (const track of uniqueTracks) {
-      player.queue.add(track);
+    if (removedCount > 0) {
+      player.queue.clear();
+      for (const track of uniqueTracks) {
+        player.queue.add(track);
+      }
     }
 
     return message.reply(v2Message({
