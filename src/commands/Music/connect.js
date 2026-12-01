@@ -1,4 +1,4 @@
-const { PermissionFlagsBits } = require("discord.js");
+const { PermissionFlagsBits, SlashCommandBuilder } = require("discord.js");
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -15,6 +15,10 @@ module.exports = {
     player: false,
     inVoiceChannel: true,
     sameVoiceChannel: false,
+    data: new SlashCommandBuilder()
+        .setName('connect')
+        .setDescription('Join a voice channel'),
+
     execute: async (message, args, client, prefix) => {
         try {
             const { channel } = message.member.voice;
