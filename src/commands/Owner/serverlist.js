@@ -1,4 +1,4 @@
-const { StringSelectMenuBuilder, ActionRowBuilder } = require("discord.js");
+const { StringSelectMenuBuilder, ActionRowBuilder, PermissionFlagsBits, SlashCommandBuilder } = require("discord.js");
 const load = require('lodash');
 const { v2Message } = require('../../utils/v2');
 
@@ -6,23 +6,43 @@ module.exports = {
     name: "serverlist",
     category: "Owner",
     aliases: ["slist"],
-    description: "",
+    description: "Displays a paginated list of all servers the bot is in.",
     args: false,
-    usage: "<string>",
+    usage: "",
     permission: [],
     owner: true,
+    data: new SlashCommandBuilder()
+        .setName('serverlist')
+        .setDescription('Displays a paginated list of all servers the bot is in (Owner only).')
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
     execute: async (message, args, client, prefix) => {
-        const serverlist = client.guilds.cache.map((guild, i) => `**\`\`\`Server Name: "${guild.name}"\nGuild ID: "${guild.id}"\nMember Count: "${guild.memberCount}"\`\`\`**`);
+        const botClient = client || message.client;
+        const owners = Array.isArray(botClient.config?.ownerID)
+            ? botClient.config.ownerID
+            : [botClient.config?.ownerID, botClient.owner].filter(Boolean);
+
+        if (owners.length > 0 && !owners.includes(message.author.id)) {
+            return message.reply(
+                message.isSlash
+                    ? { content: "You don't have permission to use this command.", ephemeral: true }
+                    : "You don't have permission to use this command."
+            );
+        }
+
+        const serverlist = botClient.guilds.cache.map(
+            (guild) => `**\`\`\`Server Name: "${guild.name}"\nGuild ID: "${guild.id}"\nMember Count: "${guild.memberCount}"\`\`\`**`
+        );
         const mapping = load.chunk(serverlist, 10);
         const pages = mapping.map((s) => s.join("\n"));
         let page = 0;
 
-        if (client.guilds.cache.size <= 10) {
-            return await message.channel.send(v2Message({
-                color: client.ankushcolor,
-                title: `${message.client.user.username} Server List [${client.guilds.cache.size}]`,
-                description: pages[page],
-                footer: `Page ${page + 1}/${pages.length}`,
+        if (botClient.guilds.cache.size <= 10) {
+            return await message.reply(v2Message({
+                color: botClient.ankushcolor,
+                title: `${botClient.user.username} Server List [${botClient.guilds.cache.size}]`,
+                description: pages[page] || 'No servers found.',
+                footer: `Page ${page + 1}/${Math.max(pages.length, 1)}`,
             }));
         } else {
             const totalPages = pages.length;
@@ -60,20 +80,22 @@ module.exports = {
             if (groupDropdown) components.push(new ActionRowBuilder().addComponents([groupDropdown]));
             components.push(new ActionRowBuilder().addComponents([controlDropdown]));
 
-            const msg = await message.channel.send(v2Message({
-                color: client.ankushcolor,
-                title: `${message.client.user.username} Server List [${client.guilds.cache.size}]`,
+            const msg = await message.reply(v2Message({
+                color: botClient.ankushcolor,
+                title: `${botClient.user.username} Server List [${botClient.guilds.cache.size}]`,
                 description: pages[page],
                 footer: `Page ${page + 1}/${pages.length}`,
                 actionRows: components,
             }));
 
-            const collector = message.channel.createMessageComponentCollector({
+            const collector = msg.createMessageComponentCollector({
                 filter: (i) => {
                     if (i.user.id === message.author.id) return true;
-                    else { i.reply({ ephemeral: true, content: `Only **${message.author.tag}** can use this menu.` }); return false; }
+                    i.reply({ ephemeral: true, content: `Only **${message.author.tag}** can use this menu.` });
+                    return false;
                 },
-                time: 60000 * 5, idle: 60000 * 2
+                time: 60000 * 5,
+                idle: 60000 * 2
             });
 
             collector.on("collect", async (interaction) => {
@@ -85,7 +107,10 @@ module.exports = {
                 } else if (interaction.customId === "server_list_group_select") {
                     page = parseInt(interaction.values[0]) * 25;
                 } else if (interaction.customId === "server_list_control") {
-                    if (interaction.values[0] === "close") { collector.stop(); return; }
+                    if (interaction.values[0] === "close") {
+                        collector.stop();
+                        return;
+                    }
                 }
 
                 const newGroup = Math.floor(page / 25);
@@ -105,15 +130,17 @@ module.exports = {
                 newComponents.push(new ActionRowBuilder().addComponents([controlDropdown]));
 
                 await msg.edit(v2Message({
-                    color: client.ankushcolor,
-                    title: `${message.client.user.username} Server List [${client.guilds.cache.size}]`,
+                    color: botClient.ankushcolor,
+                    title: `${botClient.user.username} Server List [${botClient.guilds.cache.size}]`,
                     description: pages[page],
                     footer: `Page ${page + 1}/${pages.length}`,
                     actionRows: newComponents,
                 }));
             });
 
-            collector.on("end", async () => { await msg.edit({ components: [] }); });
+            collector.on("end", async () => {
+                await msg.edit({ components: [] }).catch(() => {});
+            });
         }
     }
-}
+};                                       
