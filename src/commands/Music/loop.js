@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,10 +15,25 @@ module.exports = {
     player: true,
     inVoiceChannel: true,
     sameVoiceChannel: true,
+    data: new SlashCommandBuilder()
+        .setName('loop')
+        .setDescription('Toggle music loop')
+        .addStringOption(option =>
+            option
+                .setName('mode')
+                .setDescription('Select loop mode')
+                .setRequired(true)
+                .addChoices(
+                    { name: 'Track', value: 'track' },
+                    { name: 'Queue', value: 'queue' },
+                    { name: 'Off', value: 'off' }
+                )
+        ),
+
     execute: async (message, args, client, prefix) => {
         const player = client.manager.players.get(message.guild.id);
 
-        if (!player.queue.current) {
+        if (!player || !player.queue.current) {
             return message.reply(v2Message({
                 color: client.ankushcolor,
                 description: `No song/s currently playing within this guild.`,
@@ -25,7 +41,11 @@ module.exports = {
             }));
         }
 
-        if (!args[0]) {
+        const modeInput = (message.isSlash && message.options)
+            ? message.options.getString('mode')
+            : args[0]?.toLowerCase();
+
+        if (!modeInput) {
             return message.reply(v2Message({
                 color: client.ankushcolor,
                 description: `Please specify a loop mode!\nAvailable modes: \`track\`, \`queue\`, \`off\``,
@@ -34,13 +54,13 @@ module.exports = {
         }
 
         let desc;
-        if (['q', 'queue', 'all'].includes(args[0])) {
+        if (['q', 'queue', 'all'].includes(modeInput)) {
             await player.setLoop('queue');
             desc = `🔄 Loop mode set to: **Queue**`;
-        } else if (['track', 't', 'song', 'current'].includes(args[0])) {
+        } else if (['track', 't', 'song', 'current'].includes(modeInput)) {
             await player.setLoop('track');
             desc = `🔂 Loop mode set to: **Track**`;
-        } else if (['off', 'c', 'clear', 'reset'].includes(args[0])) {
+        } else if (['off', 'c', 'clear', 'reset'].includes(modeInput)) {
             await player.setLoop('none');
             desc = `⭕ Loop mode: **Disabled**`;
         } else {
