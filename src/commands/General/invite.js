@@ -1,4 +1,4 @@
-const { ButtonBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ButtonBuilder, ActionRowBuilder, ButtonStyle, SlashCommandBuilder } = require("discord.js");
 const { v2Message, COMPONENTS_V2_FLAG, container, text } = require('../../utils/v2');
 
 module.exports = {
@@ -6,12 +6,16 @@ module.exports = {
   category: 'General',
   aliases: ['inv'],
   cooldown: 5,
-  description: '',
+  description: 'Get the invite link for the bot',
   args: false,
   usage: '',
   userPrams: [],
   botPrams: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('invite')
+    .setDescription('Get the invite link for the bot'),
+
   execute: async (message, args, client, prefix) => {
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -30,4 +34,4 @@ module.exports = {
       actionRows: [row],
     }));
   }
-}
+};
