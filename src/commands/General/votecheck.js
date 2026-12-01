@@ -1,4 +1,4 @@
-const { ButtonBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ButtonBuilder, ActionRowBuilder, ButtonStyle, SlashCommandBuilder } = require("discord.js");
 const axios = require("axios");
 const { v2Message } = require('../../utils/v2');
 
@@ -13,13 +13,18 @@ module.exports = {
   userPrams: [],
   botPrams: ['EmbedLinks'],
   owner: false,
+  data: new SlashCommandBuilder()
+    .setName('votecheck')
+    .setDescription('Checks if you have voted for the bot on Discord Bot List'),
+
   execute: async (message, args, client, prefix) => {
+    let sent;
     try {
       const userId = message.author.id;
       const config = require('../../config.js');
       const apiToken = config.dblToken;
       
-      const sent = await message.reply(v2Message({ color: client.ankushcolor, description: 'Checking your vote status...' }));
+      sent = await message.reply(v2Message({ color: client.ankushcolor, description: 'Checking your vote status...' }));
       
       const response = await axios.get(`https://discordbotlist.com/api/v1/bots/${client.user.id}/upvotes`, {
         headers: { 'Authorization': `Bot ${apiToken}` }
@@ -62,7 +67,12 @@ module.exports = {
       
     } catch (error) {
       console.error('Error checking vote status:', error);
-      message.reply(v2Message({ color: '#ff0000', description: 'Failed to check your vote status. Please try again later.' }));
+      const errorPayload = v2Message({ color: '#ff0000', description: 'Failed to check your vote status. Please try again later.' });
+      if (sent) {
+        await sent.edit(errorPayload).catch(() => {});
+      } else {
+        await message.reply(errorPayload).catch(() => {});
+      }
     }
   }
 };
