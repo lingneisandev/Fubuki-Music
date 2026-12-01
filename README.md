@@ -31,7 +31,7 @@
 ### Steps
 1. **Clone the repository & install dependencies**:
    ```bash
-   git clone https://github.com/Lingneisandevz/Fubuki-Music.git
+   git clone https://github.com/lingneisandev/Fubuki-Music.git
    cd Fubuki-Music
    npm install
    ```
