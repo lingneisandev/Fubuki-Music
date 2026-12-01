@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
@@ -14,6 +15,17 @@ module.exports = {
   player: true,
   inVoiceChannel: true,
   sameVoiceChannel: true,
+  data: new SlashCommandBuilder()
+    .setName('remove')
+    .setDescription('Remove a song from the queue.')
+    .addIntegerOption(option =>
+      option
+        .setName('track')
+        .setDescription('Number of the song in the queue to remove')
+        .setRequired(true)
+        .setMinValue(1)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -25,7 +37,11 @@ module.exports = {
       }));
     }
 
-    if (!args[0] || isNaN(args[0])) {
+    const rawTrackNumber = (message.isSlash && message.options)
+      ? message.options.getInteger('track')
+      : Number(args[0]);
+
+    if (!rawTrackNumber || isNaN(rawTrackNumber)) {
       return message.reply(v2Message({
         color: client.ankushcolor,
         description: `Invalid input! Please provide the number of the song to remove from the queue. Usage: \`${prefix}remove <queue number>\`.`,
@@ -33,7 +49,7 @@ module.exports = {
       }));
     }
 
-    const position = Number(args[0]) - 1;
+    const position = rawTrackNumber - 1;
 
     if (position < 0 || position >= player.queue.length) {
       return message.reply(v2Message({
