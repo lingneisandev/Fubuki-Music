@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { convertTime } = require("../../utils/convert");
 const ms = require('ms');
 const { v2Message } = require('../../utils/v2');
@@ -16,10 +17,20 @@ module.exports = {
     player: true,
     inVoiceChannel: true,
     sameVoiceChannel: true,
+    data: new SlashCommandBuilder()
+        .setName('forward')
+        .setDescription('Forward/seeks the player to the provided timestamp.')
+        .addStringOption(option =>
+            option
+                .setName('time')
+                .setDescription('Timestamp to seek to (e.g., 2m, 10s, 1m30s)')
+                .setRequired(true)
+        ),
+
     execute: async (message, args, client, prefix) => {
         const player = client.manager.players.get(message.guild.id);
         
-        if (!player.queue.current) {
+        if (!player || !player.queue.current) {
             return message.reply(v2Message({
                 color: client.ankushcolor,
                 description: `No song/s currently playing within this guild.`,
@@ -27,7 +38,11 @@ module.exports = {
             }));
         }
 
-        if (!args[0]) {
+        const timeInput = (message.isSlash && message.options)
+            ? message.options.getString('time')
+            : args[0];
+
+        if (!timeInput) {
             return message.reply(v2Message({
                 color: client.ankushcolor,
                 description: `Please provide a valid time to seek to!\nExample: \`${prefix}forward 2m\` or \`${prefix}forward 10s\``,
@@ -36,7 +51,7 @@ module.exports = {
         }
 
         try {
-            const time = ms(args[0]);
+            const time = ms(timeInput);
             if (!time || isNaN(time)) {
                 return message.reply(v2Message({
                     color: client.ankushcolor,
