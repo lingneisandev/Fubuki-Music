@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const db = require("../../models/autoreconnect");
 const { v2Message, COLORS } = require('../../utils/v2');
 
@@ -15,6 +16,10 @@ module.exports = {
    player: false,
    inVoiceChannel: true,
    sameVoiceChannel: true,
+   data: new SlashCommandBuilder()
+       .setName('247')
+       .setDescription('Joins the voice channel for 24/7.'),
+
    execute: async (message, args, client, prefix) => {
        const voiceChannel = message.member.voice.channel;
        if (!voiceChannel) {
