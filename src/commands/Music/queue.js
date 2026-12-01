@@ -1,3 +1,4 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { convertTime } = require('../../utils/convert.js');
 const { v2Message } = require('../../utils/v2');
 
@@ -15,6 +16,17 @@ module.exports = {
   player: true,
   inVoiceChannel: false,
   sameVoiceChannel: false,
+  data: new SlashCommandBuilder()
+    .setName('queue')
+    .setDescription('Show the music queue and now playing.')
+    .addIntegerOption(option =>
+      option
+        .setName('page')
+        .setDescription('Queue page number to view')
+        .setRequired(false)
+        .setMinValue(1)
+    ),
+
   execute: async (message, args, client, prefix) => {
     const player = client.manager.players.get(message.guild.id);
 
@@ -27,19 +39,22 @@ module.exports = {
     }
 
     const totalSongsPerPage = 5;
-    const totalPages = Math.ceil(player.queue.length / totalSongsPerPage);
+    const totalPages = Math.max(1, Math.ceil(player.queue.length / totalSongsPerPage));
     let page = 1;
 
-    if (args[0]) {
-      const pageArg = parseInt(args[0], 10);
-      if (isNaN(pageArg) || pageArg < 1 || pageArg > totalPages) {
-        return message.channel.send(v2Message({
+    const rawPage = (message.isSlash && message.options)
+      ? message.options.getInteger('page')
+      : (args[0] ? parseInt(args[0], 10) : null);
+
+    if (rawPage !== null && rawPage !== undefined) {
+      if (isNaN(rawPage) || rawPage < 1 || rawPage > totalPages) {
+        return message.reply(v2Message({
           color: client.ankushcolor,
           description: `Invalid page number. Please provide a number between 1 and ${totalPages}.`,
           thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
         }));
       }
-      page = pageArg;
+      page = rawPage;
     }
 
     const start = (page - 1) * totalSongsPerPage;
@@ -51,7 +66,7 @@ module.exports = {
       desc += `**${start + index + 1}. ${track.title}**\n`;
       desc += `Artist: ${track.author}\n`;
       desc += `Duration: ${track.isStream ? '◉ LIVE' : convertTime(track.length)}\n`;
-      desc += `Requested by: ${track.requester.username}\n\n`;
+      desc += `Requested by: ${track.requester?.username || 'Unknown'}\n\n`;
     });
 
     return message.reply(v2Message({
