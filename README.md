@@ -1,4 +1,4 @@
-# Discord Bot - Nothing v2.1.0 Source Code
+# Discord Bot - Fubuki Music Hybrid System and modern
 
 > High-performance, advanced Discord Music Bot powered by **Discord.js v14**, **Shoukaku & Kazagumo** (Lavalink v4), and **Discord Components V2**.
 
@@ -31,8 +31,8 @@
 ### Steps
 1. **Clone the repository & install dependencies**:
    ```bash
-   git clone https://github.com/Ankush26030/nothing.git
-   cd nothing
+   git clone https://github.com/Lingneisandevz/Fubuki-Music.git
+   cd Fubuki-Music
    npm install
    ```
 
@@ -68,5 +68,5 @@ If you use, modify, or re-upload this source code, giving proper credits to the 
 - **License:** Licensed under the [MIT License](LICENSE).
 - **Disclaimer:** Provided as-is. Ensure compliance with Discord's Developer Terms of Service.
 
-*Open Source & Published by Ankush (Dev + Owner of Nothing)*
+*Open Source & Published by Ling Dev & nkush (Dev + Owner of Nothing)*
 
