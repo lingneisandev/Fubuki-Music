@@ -1,9 +1,28 @@
-const { PermissionsBitField } = require('discord.js');
+const { PermissionsBitField, SlashCommandBuilder } = require('discord.js');
 const { IgnoreChannel } = require('../../database');
 const { hasVotePermission } = require('../../utils/voteCheck');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('ignorechannel')
+    .setDescription('Manage channels where bot commands are ignored')
+    .addStringOption(option =>
+      option.setName('action')
+        .setDescription('Action to perform')
+        .setRequired(true)
+        .addChoices(
+          { name: 'Add', value: 'add' },
+          { name: 'Remove', value: 'remove' },
+          { name: 'List', value: 'list' },
+          { name: 'Reset', value: 'reset' }
+        )
+    )
+    .addChannelOption(option =>
+      option.setName('channel')
+        .setDescription('The channel to add or remove')
+        .setRequired(false)
+    ),
   name: 'ignorechannel',
   category: "Settings",
   aliases: ['ignore'],
@@ -14,12 +33,18 @@ module.exports = {
   botPrams: ['EmbedLinks'],
   
   async execute(message, args, client, prefix) {
-    const hasVoted = await hasVotePermission(message.author.id, client);
+    const isSlash = !!message.isChatInputCommand?.() || !!message.user;
+    const author = isSlash ? message.user : message.author;
+    const activePrefix = isSlash ? '/' : (prefix || '/');
+
+    const hasVoted = await hasVotePermission(author.id, client);
     if (!hasVoted) {
       return message.reply("This command requires you to vote for the bot! Use the `vote` command to learn more.");
     }
     
-    const subCommand = args[0]?.toLowerCase();
+    const subCommand = isSlash
+      ? message.options.getString('action')?.toLowerCase()
+      : args[0]?.toLowerCase();
     
     if (!['add', 'remove', 'list', 'reset', 'clear', 'resetall'].includes(subCommand)) {
       return message.reply(v2Message({
@@ -27,12 +52,12 @@ module.exports = {
         title: 'Ignore Channel Command',
         description: 'Configure channels where the bot will ignore commands',
         fields: [
-          { name: 'Usage', value: `\`${prefix}ignorechannel <add/remove/list/reset> [channel]\`` },
+          { name: 'Usage', value: `\`${activePrefix}ignorechannel <add/remove/list/reset> [channel]\`` },
           { name: 'Examples', value: 
-            `\`${prefix}ignorechannel add #general\` - Ignore commands in #general\n` +
-            `\`${prefix}ignorechannel remove #general\` - Stop ignoring commands in #general\n` +
-            `\`${prefix}ignorechannel list\` - List all ignored channels\n` +
-            `\`${prefix}ignorechannel reset\` - Reset all ignored channels for this server`
+            `\`${activePrefix}ignorechannel add #general\` - Ignore commands in #general\n` +
+            `\`${activePrefix}ignorechannel remove #general\` - Stop ignoring commands in #general\n` +
+            `\`${activePrefix}ignorechannel list\` - List all ignored channels\n` +
+            `\`${activePrefix}ignorechannel reset\` - Reset all ignored channels for this server`
           }
         ],
       }));
@@ -55,7 +80,9 @@ module.exports = {
       return message.reply(v2Message({ color: client.ankushcolor, title: 'Ignored Channels Reset', description: `Successfully reset and removed **${result.deletedCount}** ignored channel(s) for this server.` }));
     }
     
-    const channel = message.mentions.channels.first() || message.guild.channels.cache.get(args[1]);
+    const channel = isSlash
+      ? message.options.getChannel('channel')
+      : (message.mentions.channels.first() || message.guild.channels.cache.get(args[1]));
     if (!channel) {
       return message.reply(v2Message({ color: '#ff0000', title: 'Channel Not Found', description: 'Please mention a valid channel or provide a valid channel ID.' }));
     }
@@ -77,5 +104,8 @@ module.exports = {
       await IgnoreChannel.deleteOne({ guildId: message.guild.id, channelId: channel.id });
       return message.reply(v2Message({ color: client.ankushcolor, title: 'Channel Removed', description: `<#${channel.id}> has been removed from the ignored channels list.` }));
     }
-  }
-};
+  },
+  slashExecute: async (interaction, client) => {
+    return module.exports.execute(interaction, [], client, '/');
+  },
+};  
