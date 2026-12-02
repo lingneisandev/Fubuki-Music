@@ -1,7 +1,16 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { UserPlaylist, PlaylistSong } = require('../../models/playlistDB');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('pl-load')
+    .setDescription('Load a playlist')
+    .addStringOption(option =>
+      option.setName('playlist')
+        .setDescription('The name of the playlist')
+        .setRequired(true)
+    ),
   name: 'pl-load',
   aliases: ['plload', 'load'],
   category: 'Playlist',
@@ -15,14 +24,16 @@ module.exports = {
   inVoiceChannel: true,
   sameVoiceChannel: true,
   execute: async (message, args, client, prefix) => {
-    const Name = args[0];
+    const isSlash = !!message.isChatInputCommand?.() || !!message.user;
+    const author = isSlash ? message.user : message.author;
+    const Name = isSlash ? message.options.getString('playlist') : args[0];
 
-    if (!args[0]) {
+    if (!Name) {
       return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Please specify a playlist name.` }));
     }
 
     try {
-      const playlist = await UserPlaylist.findOne({ userId: message.author.id, playlistName: Name });
+      const playlist = await UserPlaylist.findOne({ userId: author.id, playlistName: Name });
       if (!playlist) {
         return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> You don't have a playlist with the name **${Name}**` }));
       }
@@ -48,7 +59,7 @@ module.exports = {
         const searchQuery = song.trackURL || song.trackTitle;
         if (!searchQuery) continue;
         
-        let s = await player.search(searchQuery, { requester: message.author });
+        let s = await player.search(searchQuery, { requester: author });
         
         if (s.type === "TRACK" || s.type === 'SEARCH' || s.type === 'PLAYLIST') {
           if (player) player.queue.add(s.tracks[0]);
@@ -60,15 +71,25 @@ module.exports = {
       if (player && !player.queue.current) player.destroy().catch(() => null);
 
       if (count <= 0 && m) {
-        return await m.edit(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Couldn't add any tracks from your playlist **${Name}** to the queue.` }));
+        return isSlash
+          ? await message.editReply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Couldn't add any tracks from your playlist **${Name}** to the queue.` }))
+          : await m.edit(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Couldn't add any tracks from your playlist **${Name}** to the queue.` }));
       }
 
       if (m) {
-        return await m.edit(v2Message({ color: client.ankushcolor, description: `<:x_tick:1250674883080224768> Added [**${count}**](https://discord.gg/w77ymEU82a) track(s) from your playlist **${Name}** to the queue.` }));
+        return isSlash
+          ? await message.editReply(v2Message({ color: client.ankushcolor, description: `<:x_tick:1250674883080224768> Added [**${count}**](https://discord.gg/w77ymEU82a) track(s) from your playlist **${Name}** to the queue.` }))
+          : await m.edit(v2Message({ color: client.ankushcolor, description: `<:x_tick:1250674883080224768> Added [**${count}**](https://discord.gg/w77ymEU82a) track(s) from your playlist **${Name}** to the queue.` }));
       }
     } catch (error) {
       console.error('Error in playlist-load command:', error);
-      return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> An error occurred while loading your playlist: ${error.message}` }));
+      const errPayload = v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> An error occurred while loading your playlist: ${error.message}` });
+      return isSlash && (message.replied || message.deferred)
+        ? message.editReply(errPayload)
+        : message.reply(errPayload);
     }
+  },
+  slashExecute: async (interaction, client) => {
+    return module.exports.execute(interaction, [], client);
   },
 };
