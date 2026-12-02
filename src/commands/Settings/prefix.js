@@ -1,7 +1,16 @@
+const { SlashCommandBuilder } = require('discord.js');
 const Prefix = require('../../models/prefix');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('prefix')
+    .setDescription('Change the prefix for the server.')
+    .addStringOption(option =>
+      option.setName('prefix')
+        .setDescription('The new prefix (max 3 characters)')
+        .setRequired(false)
+    ),
   name: 'prefix',
   category: 'Settings',
   aliases: ['pre'],
@@ -13,8 +22,13 @@ module.exports = {
   botPrams: ['ManageGuild'],
   owner: false,
   execute: async (message, args, client, prefix) => {
+    const isSlash = !!message.isChatInputCommand?.() || !!message.user;
+    const author = isSlash ? message.user : message.author;
+
     let data = await Prefix.findOne({ id: message.guildId });
-    const pre = args.join(' ').trim();
+    const pre = isSlash
+      ? (message.options.getString('prefix') || '').trim()
+      : args.join(' ').trim();
     
     let currentPrefix;
     if (!data || !data.prefix) {
@@ -24,11 +38,12 @@ module.exports = {
     }
 
     if (!pre) {
-      return message.channel.send(v2Message({
+      const payload = v2Message({
         color: '#2f3136',
         title: 'Current Prefix',
         description: `The current prefix for this server is \`${currentPrefix}\``,
-      }));
+      });
+      return isSlash ? message.reply(payload) : message.channel.send(payload);
     }
     
     if (pre.length >= 4) {
@@ -49,7 +64,7 @@ module.exports = {
     }
     
     if (data) {
-      data.oldPrefix = prefix;
+      data.oldPrefix = prefix || currentPrefix;
       data.prefix = pre;
       await data.save();
     } else {
@@ -70,7 +85,10 @@ module.exports = {
         { name: 'Old Prefix', value: `\`${currentPrefix}\`` },
         { name: 'New Prefix', value: `\`${pre}\`` }
       ],
-      footer: `Requested by ${message.author.tag}`,
+      footer: `Requested by ${author.tag}`,
     }));
-  }
+  },
+  slashExecute: async (interaction, client) => {
+    return module.exports.execute(interaction, [], client);
+  },
 };
