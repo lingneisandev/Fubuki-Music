@@ -1,7 +1,15 @@
-const { ButtonBuilder, ActionRowBuilder, ButtonStyle } = require("discord.js");
+const { ButtonBuilder, ActionRowBuilder, ButtonStyle, SlashCommandBuilder } = require("discord.js");
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  data: new SlashCommandBuilder()
+    .setName("avatar")
+    .setDescription("Display user avatar with download options")
+    .addUserOption(option =>
+      option.setName("user")
+        .setDescription("The user whose avatar you want to view")
+        .setRequired(false)
+    ),
   name: "avatar",
   category: "Settings",
   aliases: ["av", "pfp"],
@@ -10,9 +18,14 @@ module.exports = {
   usage: "[user mention/ID]",
   userPerms: [],
   execute: async (message, args, client, prefix) => {
-    let user = message.mentions.users.first() 
-      || (args[0] && await client.users.fetch(args[0]).catch(() => null)) 
-      || message.author;
+    const isSlash = !!message.isChatInputCommand?.() || !!message.user;
+    const author = isSlash ? message.user : message.author;
+
+    let user = isSlash
+      ? (message.options.getUser("user") || author)
+      : (message.mentions.users.first()
+        || (args[0] && await client.users.fetch(args[0]).catch(() => null))
+        || author);
 
     const isAnimated = user.avatar?.startsWith('a_');
 
@@ -35,12 +48,15 @@ module.exports = {
 
     const downloadRow = new ActionRowBuilder().addComponents(downloadButtons);
 
-    message.reply(v2Message({
+    return message.reply(v2Message({
       color: client.ankushcolor,
       title: `${user.tag}'s Avatar`,
       imageUrl: user.displayAvatarURL({ dynamic: true, size: 4096 }),
-      footer: `Requested by ${message.author.tag}`,
+      footer: `Requested by ${author.tag}`,
       actionRows: [downloadRow],
     }));
-  }
+  },
+  slashExecute: async (interaction, client) => {
+    return module.exports.execute(interaction, [], client);
+  },
 };
