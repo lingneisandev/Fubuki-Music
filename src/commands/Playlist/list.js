@@ -1,7 +1,16 @@
+const { SlashCommandBuilder } = require('discord.js');
 const { UserPlaylist, PlaylistSong } = require('../../models/playlistDB');
 const { v2Message } = require('../../utils/v2');
 
 module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('pl-list')
+    .setDescription('List all playlists or songs in a playlist')
+    .addStringOption(option =>
+      option.setName('playlist')
+        .setDescription('The name of the playlist')
+        .setRequired(false)
+    ),
   name: 'pl-list',
   aliases: ['pllist', 'list'],
   category: 'Playlist',
@@ -15,12 +24,16 @@ module.exports = {
   inVoiceChannel: false,
   sameVoiceChannel: false,
   execute: async (message, args, client, prefix) => {
+    const isSlash = !!message.isChatInputCommand?.() || !!message.user;
+    const author = isSlash ? message.user : message.author;
+    const playlistName = isSlash ? message.options.getString('playlist') : args[0];
+
     try {
-      if (!args[0]) {
-        const playlists = await UserPlaylist.find({ userId: message.author.id }).sort({ playlistName: 1 });
+      if (!playlistName) {
+        const playlists = await UserPlaylist.find({ userId: author.id }).sort({ playlistName: 1 });
 
         if (playlists.length === 0) {
-          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> You don't have any playlists yet!`, thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }) }));
+          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> You don't have any playlists yet!`, thumbnailUrl: author.displayAvatarURL({ dynamic: true }) }));
         }
 
         const playlistItems = [];
@@ -31,23 +44,22 @@ module.exports = {
 
         return message.reply(v2Message({
           color: client.ankushcolor,
-          title: `${message.author.username}'s Playlists`,
+          title: `${author.username}'s Playlists`,
           description: playlistItems.join('\n'),
           footer: `Total Playlists: ${playlists.length}`,
-          thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
+          thumbnailUrl: author.displayAvatarURL({ dynamic: true }),
         }));
       } else {
-        const playlistName = args[0];
-        const playlist = await UserPlaylist.findOne({ userId: message.author.id, playlistName });
+        const playlist = await UserPlaylist.findOne({ userId: author.id, playlistName });
 
         if (!playlist) {
-          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> You don't have a playlist named **${playlistName}**!`, thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }) }));
+          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> You don't have a playlist named **${playlistName}**!`, thumbnailUrl: author.displayAvatarURL({ dynamic: true }) }));
         }
 
         const songs = await PlaylistSong.find({ playlistId: playlist._id }).sort({ _id: 1 });
 
         if (songs.length === 0) {
-          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Your playlist **${playlistName}** is empty!`, thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }) }));
+          return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> Your playlist **${playlistName}** is empty!`, thumbnailUrl: author.displayAvatarURL({ dynamic: true }) }));
         }
 
         const songList = songs.map((song, index) => {
@@ -62,12 +74,15 @@ module.exports = {
           title: `${playlistName} Playlist`,
           description: songList,
           footer: `Total Songs: ${songs.length}`,
-          thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }),
+          thumbnailUrl: author.displayAvatarURL({ dynamic: true }),
         }));
       }
     } catch (error) {
       console.error('Error listing playlist:', error);
-      return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> An error occurred while listing your playlists!`, thumbnailUrl: message.author.displayAvatarURL({ dynamic: true }) }));
+      return message.reply(v2Message({ color: client.ankushcolor, description: `<:x_cross:1250674944057278535> An error occurred while listing your playlists!`, thumbnailUrl: author.displayAvatarURL({ dynamic: true }) }));
     }
+  },
+  slashExecute: async (interaction, client) => {
+    return module.exports.execute(interaction, [], client);
   },
 };
